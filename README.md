@@ -111,6 +111,89 @@ Add to your `package.json`:
 
 ## Configuration
 
+The package supports three configuration methods with the following priority:
+**CLI arguments > Environment variables > Config file > Defaults**
+
+### Config File (Recommended)
+
+Create a config file in your project root. The package will auto-discover it:
+
+**Supported file names:**
+- `pw-test-videos.config.js` or `.mjs` (JavaScript/ESM)
+- `pw-test-videos.config.json` (JSON)
+- `.pw-test-videosrc` or `.pw-test-videosrc.json` (JSON)
+
+**JavaScript example:**
+```javascript
+// pw-test-videos.config.js
+export default {
+  format: 'mp4',
+  sourceDir: 'test-results',
+  outputDir: 'docs/pw-videos',
+  readmePath: 'README.md',
+  testPattern: '**/*.webm',
+  maxVideos: 1,
+  outputFilename: 'demo.mp4',
+  startMarker: '<!-- pw-videos:start -->',
+  endMarker: '<!-- pw-videos:end -->',
+  overwrite: false,
+};
+```
+
+**JSON example:**
+```json
+{
+  "format": "gif",
+  "maxVideos": 3,
+  "outputDir": "assets/videos"
+}
+```
+
+You can also specify a custom config file:
+```bash
+npx pw-test-videos --config my-config.json
+```
+
+### Environment Variables
+
+Prefix all config options with `PW_TEST_VIDEOS_`:
+
+```bash
+# Set format to GIF
+export PW_TEST_VIDEOS_FORMAT=gif
+
+# Set output directory
+export PW_TEST_VIDEOS_OUTPUT_DIR=assets/videos
+
+# Set max videos
+export PW_TEST_VIDEOS_MAX_VIDEOS=3
+
+# Run the tool
+npx pw-test-videos
+```
+
+**Available environment variables:**
+- `PW_TEST_VIDEOS_FORMAT` - Video format (mp4 or gif)
+- `PW_TEST_VIDEOS_SOURCE_DIR` - Source directory
+- `PW_TEST_VIDEOS_OUTPUT_DIR` - Output directory
+- `PW_TEST_VIDEOS_README_PATH` - README path
+- `PW_TEST_VIDEOS_TEST_PATTERN` - Glob pattern
+- `PW_TEST_VIDEOS_MAX_VIDEOS` - Max videos
+- `PW_TEST_VIDEOS_OUTPUT_FILENAME` - Output filename
+- `PW_TEST_VIDEOS_START_MARKER` - Start marker
+- `PW_TEST_VIDEOS_END_MARKER` - End marker
+- `PW_TEST_VIDEOS_OVERWRITE` - Overwrite (true/false)
+
+### CLI Arguments
+
+CLI arguments override all other configuration sources:
+
+```bash
+npx pw-test-videos --format gif --max 3 --to assets/videos
+```
+
+## Configuration
+
 ### PlaywrightTestVideosConfig
 
 ```typescript

@@ -1,14 +1,21 @@
 #!/usr/bin/env node
 
 import { processTestVideos, type PlaywrightTestVideosConfig } from "./index";
+import { loadConfig } from "./config";
 
-function parseArgs(argv: string[]): PlaywrightTestVideosConfig {
-  const config: PlaywrightTestVideosConfig = {};
+interface CliArgs extends Partial<PlaywrightTestVideosConfig> {
+  configPath?: string;
+}
+
+function parseArgs(argv: string[]): CliArgs {
+  const config: CliArgs = {};
   
   for (let i = 2; i < argv.length; i++) {
     const arg = argv[i];
     
-    if (arg === "--format") {
+    if (arg === "--config" || arg === "-c") {
+      config.configPath = argv[++i];
+    } else if (arg === "--format") {
       const format = argv[++i];
       if (format !== "mp4" && format !== "gif") {
         throw new Error(`Invalid format: ${format}. Must be 'mp4' or 'gif'`);
@@ -40,6 +47,7 @@ Usage:
   pw-test-videos [options]
 
 Options:
+  -c, --config <path>      Path to config file (auto-discovered if not specified)
   --format <mp4|gif>       Video format (default: mp4)
   --from <dir>             Source directory with test videos (default: test-results)
   --to <dir>               Output directory for processed videos (default: docs/pw-videos)
@@ -51,6 +59,29 @@ Options:
   --end-marker <text>      End marker in README (default: <!-- pw-videos:end -->)
   --overwrite              Overwrite existing converted videos
   -h, --help               Show this help message
+
+Configuration Priority:
+  CLI arguments > Environment variables > Config file > Defaults
+
+Config File:
+  Auto-discovered in current or parent directories:
+    - pw-test-videos.config.js
+    - pw-test-videos.config.mjs
+    - pw-test-videos.config.json
+    - .pw-test-videosrc
+    - .pw-test-videosrc.json
+
+Environment Variables:
+  PW_TEST_VIDEOS_FORMAT            Video format (mp4 or gif)
+  PW_TEST_VIDEOS_SOURCE_DIR        Source directory
+  PW_TEST_VIDEOS_OUTPUT_DIR        Output directory
+  PW_TEST_VIDEOS_README_PATH       README path
+  PW_TEST_VIDEOS_TEST_PATTERN      Glob pattern
+  PW_TEST_VIDEOS_MAX_VIDEOS        Max videos
+  PW_TEST_VIDEOS_OUTPUT_FILENAME   Output filename
+  PW_TEST_VIDEOS_START_MARKER      Start marker
+  PW_TEST_VIDEOS_END_MARKER        End marker
+  PW_TEST_VIDEOS_OVERWRITE         Overwrite (true/false)
 
 Examples:
   # Convert to MP4 and update README
@@ -64,6 +95,12 @@ Examples:
 
   # Use custom directories
   pw-test-videos --from test-results --to assets/videos
+
+  # Use config file
+  pw-test-videos --config my-config.json
+
+  # With environment variables
+  PW_TEST_VIDEOS_FORMAT=gif pw-test-videos
 `);
       process.exit(0);
     } else {
@@ -77,7 +114,12 @@ Examples:
 
 async function main() {
   try {
-    const config = parseArgs(process.argv);
+    const cliArgs = parseArgs(process.argv);
+    const { configPath, ...cliConfig } = cliArgs;
+    
+    // Load config from all sources (file, env, CLI)
+    const config = await loadConfig(cliConfig, configPath);
+    
     const result = await processTestVideos(config);
     
     if (result.converted.length === 0) {

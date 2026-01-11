@@ -1,0 +1,12 @@
+{
+  "format": "mp4",
+  "sourceDir": "test-results",
+  "outputDir": "docs/pw-videos",
+  "readmePath": "README.md",
+  "testPattern": "**/*.webm",
+  "maxVideos": 1,
+  "outputFilename": "demo.mp4",
+  "startMarker": "<!-- pw-videos:start -->",
+  "endMarker": "<!-- pw-videos:end -->",
+  "overwrite": false
+}

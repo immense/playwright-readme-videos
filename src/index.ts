@@ -175,3 +175,10 @@ export async function processTestVideos(
 // Re-export types and utilities
 export { VideoFormat, ConversionResult } from "./converter";
 export { ReadmeUpdaterOptions } from "./readme-updater";
+export {
+  loadConfig,
+  loadConfigFromFile,
+  loadConfigFromEnv,
+  mergeConfigs,
+} from "./config";
+
