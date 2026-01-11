@@ -1,0 +1,50 @@
+{
+  "name": "playwright-test-videos",
+  "version": "0.1.0",
+  "description": "Convert Playwright test videos to MP4/GIF and embed them in README files",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "pw-test-videos": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "playwright",
+    "testing",
+    "video",
+    "mp4",
+    "gif",
+    "documentation",
+    "readme",
+    "e2e"
+  ],
+  "author": "",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dkattan/relative-link-handler.git",
+    "directory": "packages/playwright-test-videos"
+  },
+  "dependencies": {
+    "glob": "^10.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0"
+  }
+}
