@@ -1,0 +1,167 @@
+name: playwright-readme-videos
+description: Convert Playwright test videos to MP4/GIF and embed them in a README between markers.
+
+branding:
+  icon: film
+  color: purple
+
+inputs:
+  working-directory:
+    description: Directory (in the calling repository) to run in.
+    required: false
+    default: .
+
+  config:
+    description: Optional config file path (relative to working-directory).
+    required: false
+    default: ""
+
+  format:
+    description: Video format (mp4 or gif). If empty, uses config/defaults.
+    required: false
+    default: ""
+
+  from:
+    description: Source directory containing Playwright .webm test videos.
+    required: false
+    default: ""
+
+  to:
+    description: Output directory for converted videos.
+    required: false
+    default: ""
+
+  readme:
+    description: README path to update.
+    required: false
+    default: ""
+
+  pattern:
+    description: Glob pattern for selecting videos (e.g. **/*.webm).
+    required: false
+    default: ""
+
+  max:
+    description: Maximum number of videos to process.
+    required: false
+    default: ""
+
+  name:
+    description: Output filename when max=1.
+    required: false
+    default: ""
+
+  start-marker:
+    description: Start marker in README.
+    required: false
+    default: ""
+
+  end-marker:
+    description: End marker in README.
+    required: false
+    default: ""
+
+  overwrite:
+    description: Overwrite existing converted videos.
+    required: false
+    default: "false"
+
+  install-ffmpeg:
+    description: Install ffmpeg on the runner (recommended).
+    required: false
+    default: "true"
+
+  node-version:
+    description: Node.js version used to run the action.
+    required: false
+    default: "22"
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Install ffmpeg (Linux)
+      if: ${{ inputs.install-ffmpeg == 'true' && runner.os == 'Linux' }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        sudo apt-get update
+        sudo apt-get install -y ffmpeg
+
+    - name: Install ffmpeg (macOS)
+      if: ${{ inputs.install-ffmpeg == 'true' && runner.os == 'macOS' }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        brew install ffmpeg
+
+    - name: Install ffmpeg (Windows)
+      if: ${{ inputs.install-ffmpeg == 'true' && runner.os == 'Windows' }}
+      shell: pwsh
+      run: |
+        choco install ffmpeg -y
+
+    - name: Install action dependencies
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        npm ci --omit=dev
+
+    - name: Convert videos and update README
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        set -euo pipefail
+
+        args=()
+
+        if [ -n "${{ inputs.config }}" ]; then
+          args+=(--config "${{ inputs.config }}")
+        fi
+
+        if [ -n "${{ inputs.format }}" ]; then
+          args+=(--format "${{ inputs.format }}")
+        fi
+
+        if [ -n "${{ inputs.from }}" ]; then
+          args+=(--from "${{ inputs.from }}")
+        fi
+
+        if [ -n "${{ inputs.to }}" ]; then
+          args+=(--to "${{ inputs.to }}")
+        fi
+
+        if [ -n "${{ inputs.readme }}" ]; then
+          args+=(--readme "${{ inputs.readme }}")
+        fi
+
+        if [ -n "${{ inputs.pattern }}" ]; then
+          args+=(--pattern "${{ inputs.pattern }}")
+        fi
+
+        if [ -n "${{ inputs.max }}" ]; then
+          args+=(--max "${{ inputs.max }}")
+        fi
+
+        if [ -n "${{ inputs.name }}" ]; then
+          args+=(--name "${{ inputs.name }}")
+        fi
+
+        if [ -n "${{ inputs.start-marker }}" ]; then
+          args+=(--start-marker "${{ inputs.start-marker }}")
+        fi
+
+        if [ -n "${{ inputs.end-marker }}" ]; then
+          args+=(--end-marker "${{ inputs.end-marker }}")
+        fi
+
+        if [ "${{ inputs.overwrite }}" = "true" ]; then
+          args+=(--overwrite)
+        fi
+
+        node "${{ github.action_path }}/dist/cli.js" "${args[@]}"

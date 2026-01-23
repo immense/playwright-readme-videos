@@ -1,4 +1,4 @@
-# playwright-test-videos
+# playwright-readme-videos
 
 Automatically convert Playwright test videos to MP4 or GIF and embed them in your README.
 
@@ -23,7 +23,7 @@ This package automates the entire workflow: convert videos → copy to assets fo
 ## Installation
 
 ```bash
-npm install --save-dev playwright-test-videos
+npm install --save-dev playwright-readme-videos
 ```
 
 ## Quick Start
@@ -83,7 +83,7 @@ npx pw-test-videos \
 ### Programmatic API
 
 ```typescript
-import { processTestVideos } from 'playwright-test-videos';
+import { processTestVideos } from 'playwright-readme-videos';
 
 await processTestVideos({
   format: 'mp4',
@@ -352,6 +352,61 @@ export default defineConfig({
 ## Integration Examples
 
 ### With GitHub Actions
+
+You can also use this package as a reusable GitHub Action.
+
+Because this action lives in a subdirectory, reference it with the full path:
+
+```yaml
+jobs:
+  videos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Run your tests first (this action only converts/embeds videos)
+      - name: Run Playwright tests
+        run: npx playwright test
+
+      - name: Convert videos + update README
+        uses: immense/playwright-readme-videos@<ref>
+        with:
+          # Directory containing your Playwright test-results/ and README markers
+          working-directory: .
+          # Optional: override any of the CLI args below
+          format: mp4
+          from: test-results
+          to: docs/pw-videos
+          readme: README.md
+          max: "1"
+          name: demo.mp4
+
+      # Optional: commit/push the updated README + assets
+      - name: Commit updated README/videos
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add README.md docs/
+          git commit -m "Update Playwright demo videos" || echo "No changes"
+          git push
+```
+
+#### Action inputs
+
+The action inputs map to the CLI flags (when provided):
+- `config` → `--config`
+- `format` → `--format`
+- `from` → `--from`
+- `to` → `--to`
+- `readme` → `--readme`
+- `pattern` → `--pattern`
+- `max` → `--max`
+- `name` → `--name`
+- `start-marker` → `--start-marker`
+- `end-marker` → `--end-marker`
+- `overwrite` → `--overwrite` (set to `true`)
+
+The action will install `ffmpeg` on the runner by default (set `install-ffmpeg: "false"` to skip).
 
 ```yaml
 - name: Run Playwright tests
