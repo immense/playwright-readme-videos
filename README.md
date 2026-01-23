@@ -200,31 +200,31 @@ npx pw-test-videos --format gif --max 3 --to assets/videos
 interface PlaywrightTestVideosConfig {
   /** Video format: 'mp4' or 'gif' (default: 'mp4') */
   format?: 'mp4' | 'gif';
-  
+
   /** Source directory with test videos (default: 'test-results') */
   sourceDir?: string;
-  
+
   /** Output directory for processed videos (default: 'docs/pw-videos') */
   outputDir?: string;
-  
+
   /** README file path (default: 'README.md') */
   readmePath?: string;
-  
+
   /** Glob pattern(s) to select videos (default: '**/*.webm') */
   testPattern?: string | string[];
-  
+
   /** Max number of videos to include (default: 1) */
   maxVideos?: number;
-  
+
   /** Output filename when maxVideos=1 (default: 'demo.mp4' or 'demo.gif') */
   outputFilename?: string;
-  
+
   /** Start marker in README (default: '<!-- pw-videos:start -->') */
   startMarker?: string;
-  
+
   /** End marker in README (default: '<!-- pw-videos:end -->') */
   endMarker?: string;
-  
+
   /** Overwrite existing converted videos (default: false) */
   overwrite?: boolean;
 }
@@ -335,17 +335,17 @@ export default defineConfig({
 ## MP4 vs GIF
 
 ### MP4
-✅ Smaller file size  
-✅ Better quality  
-✅ Supports audio (though test videos typically have none)  
-❌ May not autoplay in all contexts  
+✅ Smaller file size
+✅ Better quality
+✅ Supports audio (though test videos typically have none)
+❌ May not autoplay in all contexts
 
 ### GIF
-✅ Autoplays everywhere  
-✅ No player controls needed  
-❌ Larger file size  
-❌ Limited color palette  
-❌ Lower quality  
+✅ Autoplays everywhere
+✅ No player controls needed
+❌ Larger file size
+❌ Limited color palette
+❌ Lower quality
 
 **Recommendation**: Use MP4 by default, GIF for specific use cases where autoplay is essential.
 
