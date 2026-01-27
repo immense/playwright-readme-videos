@@ -21,7 +21,7 @@ export function assertFfmpegAvailable(): void {
   const result = spawnSync("ffmpeg", ["-version"], { stdio: "ignore" });
   if (result.error || result.status !== 0) {
     throw new Error(
-      "ffmpeg was not found on PATH. Install it (e.g. `brew install ffmpeg` on macOS, `apt-get install ffmpeg` on Ubuntu) and try again."
+      "ffmpeg was not found on PATH. Install it (e.g. `brew install ffmpeg` on macOS, `apt-get install ffmpeg` on Ubuntu) and try again.",
     );
   }
 }
@@ -105,7 +105,7 @@ function convertToGif(inputPath: string, outputPath: string): void {
   ];
 
   const gifRes = spawnSync("ffmpeg", gifArgs, { stdio: "inherit" });
-  
+
   // Clean up palette file
   spawnSync(process.execPath, [
     "-e",
@@ -122,7 +122,7 @@ function convertToGif(inputPath: string, outputPath: string): void {
  */
 export function convertVideo(
   inputPath: string,
-  options: ConversionOptions = {}
+  options: ConversionOptions = {},
 ): ConversionResult {
   const format = options.format ?? "mp4";
   const overwrite = options.overwrite ?? false;
@@ -136,9 +136,11 @@ export function convertVideo(
   // Perform conversion based on format
   if (format === "mp4") {
     convertToMp4(inputPath, outputPath);
-  } else if (format === "gif") {
+  }
+  else if (format === "gif") {
     convertToGif(inputPath, outputPath);
-  } else {
+  }
+  else {
     throw new Error(`Unsupported format: ${format}`);
   }
 

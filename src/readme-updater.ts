@@ -24,7 +24,8 @@ export function ensureDir(dir: string): void {
 export function statMtimeMsSafe(filePath: string): number {
   try {
     return fs.statSync(filePath).mtimeMs;
-  } catch {
+  }
+  catch {
     return 0;
   }
 }
@@ -39,8 +40,8 @@ function formatMarkdown(videosRelPaths: string[]): string {
 
   return videosRelPaths
     .map(
-      (v) =>
-        `<video src="${v}" controls muted playsinline style="max-width: 100%;"></video>`
+      v =>
+        `<video src="${v}" controls muted playsinline style="max-width: 100%;"></video>`,
     )
     .join("\n\n");
 }
@@ -52,14 +53,14 @@ function replaceBlock(
   text: string,
   newBlock: string,
   startMarker: string,
-  endMarker: string
+  endMarker: string,
 ): string {
   const startIdx = text.indexOf(startMarker);
   const endIdx = text.indexOf(endMarker);
-  
+
   if (startIdx < 0 || endIdx < 0 || endIdx < startIdx) {
     throw new Error(
-      `README is missing token block. Expected '${startMarker}' then '${endMarker}'.`
+      `README is missing token block. Expected '${startMarker}' then '${endMarker}'.`,
     );
   }
 
@@ -86,16 +87,16 @@ export function updateReadme(options: ReadmeUpdaterOptions): void {
   }
 
   const repoRoot = path.dirname(readmePath);
-  
+
   // Convert absolute paths to relative paths
-  const relPaths = videoPaths.map((p) =>
-    path.relative(repoRoot, p).replaceAll(path.sep, "/")
+  const relPaths = videoPaths.map(p =>
+    path.relative(repoRoot, p).replaceAll(path.sep, "/"),
   );
 
   const readme = fs.readFileSync(readmePath, "utf8");
   const newBlock = formatMarkdown(relPaths);
   const updated = replaceBlock(readme, newBlock, startMarker, endMarker);
-  
+
   fs.writeFileSync(readmePath, updated);
 }
 

@@ -1,16 +1,16 @@
+import type { ConversionResult, VideoFormat } from "./converter";
 import path from "node:path";
 import { globSync } from "glob";
 import {
   assertFfmpegAvailable,
+
   convertVideo,
-  type VideoFormat,
-  type ConversionResult,
+
 } from "./converter";
 import {
-  updateReadme,
   copyFile,
   statMtimeMsSafe,
-  type ReadmeUpdaterOptions,
+  updateReadme,
 } from "./readme-updater";
 
 export interface PlaywrightTestVideosConfig {
@@ -84,7 +84,7 @@ export interface ProcessResult {
  * Process Playwright test videos and update README
  */
 export async function processTestVideos(
-  config: PlaywrightTestVideosConfig = {}
+  config: PlaywrightTestVideosConfig = {},
 ): Promise<ProcessResult> {
   const {
     format = "mp4",
@@ -110,7 +110,7 @@ export async function processTestVideos(
   // Find source videos
   const patterns = Array.isArray(testPattern) ? testPattern : [testPattern];
   const allVideos: string[] = [];
-  
+
   for (const pattern of patterns) {
     const videos = globSync(pattern, {
       cwd: sourceDirAbs,
@@ -127,7 +127,7 @@ export async function processTestVideos(
 
   // Sort by modification time (newest first)
   const sortedVideos = allVideos.sort(
-    (a, b) => statMtimeMsSafe(b) - statMtimeMsSafe(a)
+    (a, b) => statMtimeMsSafe(b) - statMtimeMsSafe(a),
   );
 
   // Select videos to process
@@ -142,16 +142,17 @@ export async function processTestVideos(
 
   // Copy to output directory and collect paths
   const copiedPaths: string[] = [];
-  
+
   if (selectedVideos.length === 1 && outputFilename) {
     // Single video with custom filename
     const destPath = path.join(
       outputDirAbs,
-      outputFilename
+      outputFilename,
     );
     copyFile(converted[0].outputPath, destPath);
     copiedPaths.push(destPath);
-  } else {
+  }
+  else {
     // Multiple videos or no custom filename
     for (const result of converted) {
       const basename = path.basename(result.outputPath);
@@ -172,13 +173,12 @@ export async function processTestVideos(
   return { converted, copied: copiedPaths };
 }
 
-// Re-export types and utilities
-export { VideoFormat, ConversionResult } from "./converter";
-export { ReadmeUpdaterOptions } from "./readme-updater";
 export {
   loadConfig,
-  loadConfigFromFile,
   loadConfigFromEnv,
+  loadConfigFromFile,
   mergeConfigs,
 } from "./config";
-
+// Re-export types and utilities
+export { ConversionResult, VideoFormat } from "./converter";
+export { ReadmeUpdaterOptions } from "./readme-updater";

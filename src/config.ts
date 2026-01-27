@@ -1,6 +1,6 @@
+import type { PlaywrightTestVideosConfig } from "./index";
 import fs from "node:fs";
 import path from "node:path";
-import type { PlaywrightTestVideosConfig } from "./index";
 
 /**
  * Environment variable prefix
@@ -113,7 +113,7 @@ function findConfigFile(startDir: string = process.cwd()): string | null {
  * Load configuration from file
  */
 export async function loadConfigFromFile(
-  configPath?: string
+  configPath?: string,
 ): Promise<Partial<PlaywrightTestVideosConfig>> {
   const filePath = configPath || findConfigFile();
 
@@ -136,15 +136,17 @@ export async function loadConfigFromFile(
       // JSON config
       const content = fs.readFileSync(filePath, "utf8");
       return JSON.parse(content);
-    } else if (ext === ".js" || ext === ".mjs") {
+    }
+    else if (ext === ".js" || ext === ".mjs") {
       // JavaScript config - use dynamic import
       const absolutePath = path.resolve(filePath);
       const configModule = await import(absolutePath);
       return configModule.default || configModule;
     }
-  } catch (error) {
+  }
+  catch (error) {
     throw new Error(
-      `Failed to load config from ${filePath}: ${error instanceof Error ? error.message : String(error)}`
+      `Failed to load config from ${filePath}: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
 
@@ -168,21 +170,29 @@ export function mergeConfigs(
   };
 
   for (const config of configs) {
-    if (!config) continue;
+    if (!config)
+      continue;
 
-    if (config.format !== undefined) merged.format = config.format;
-    if (config.sourceDir !== undefined) merged.sourceDir = config.sourceDir;
-    if (config.outputDir !== undefined) merged.outputDir = config.outputDir;
-    if (config.readmePath !== undefined) merged.readmePath = config.readmePath;
+    if (config.format !== undefined)
+      merged.format = config.format;
+    if (config.sourceDir !== undefined)
+      merged.sourceDir = config.sourceDir;
+    if (config.outputDir !== undefined)
+      merged.outputDir = config.outputDir;
+    if (config.readmePath !== undefined)
+      merged.readmePath = config.readmePath;
     if (config.testPattern !== undefined)
       merged.testPattern = config.testPattern;
-    if (config.maxVideos !== undefined) merged.maxVideos = config.maxVideos;
+    if (config.maxVideos !== undefined)
+      merged.maxVideos = config.maxVideos;
     if (config.outputFilename !== undefined)
       merged.outputFilename = config.outputFilename;
     if (config.startMarker !== undefined)
       merged.startMarker = config.startMarker;
-    if (config.endMarker !== undefined) merged.endMarker = config.endMarker;
-    if (config.overwrite !== undefined) merged.overwrite = config.overwrite;
+    if (config.endMarker !== undefined)
+      merged.endMarker = config.endMarker;
+    if (config.overwrite !== undefined)
+      merged.overwrite = config.overwrite;
   }
 
   return merged;
@@ -193,7 +203,7 @@ export function mergeConfigs(
  */
 export async function loadConfig(
   cliConfig?: Partial<PlaywrightTestVideosConfig>,
-  configFilePath?: string
+  configFilePath?: string,
 ): Promise<PlaywrightTestVideosConfig> {
   const fileConfig = await loadConfigFromFile(configFilePath);
   const envConfig = loadConfigFromEnv();
