@@ -115,6 +115,7 @@ This repo exposes:
 
 - A **composite action** (for Marketplace later, and for local path usage today): `action.yml`
 - A **reusable workflow**: `.github/workflows/ci.yml` (triggerable via `workflow_call`)
+- A **CI helper action** for running this repo’s tests when consumed as a submodule: `.github/actions/ci/action.yml`
 
 ### Consume as a local action (e.g. via git submodule)
 
@@ -123,7 +124,7 @@ In another repo (like `vscode-copilot-debugger`) with this repo checked out unde
 
 ```yaml
 - name: Test playwright-test-videos
-  uses: ./external/playwright-test-videos
+  uses: ./external/playwright-test-videos/.github/actions/ci
   with:
     working-directory: external/playwright-test-videos
     # Note: set cache: 'false' under act / local runners if caching hangs.

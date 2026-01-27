@@ -1,0 +1,61 @@
+name: "playwright-test-videos-ci"
+description: "Install and run playwright-test-videos scripts (CI-friendly composite action)."
+
+inputs:
+  working-directory:
+    description: "Directory containing the playwright-test-videos package.json (useful when consumed as a submodule)."
+    required: false
+    default: "."
+
+  node-version:
+    description: "Node.js version to use (passed to actions/setup-node)."
+    required: false
+    default: "22.x"
+
+  cache:
+    description: "Enable npm cache via actions/setup-node (set to 'false' under act / local runners if cache hangs)."
+    required: false
+    default: "true"
+
+  install:
+    description: "Whether to run npm ci before running the command."
+    required: false
+    default: "true"
+
+  run:
+    description: "Shell command to run after install (e.g. 'npm test', 'npm run test:ci', 'npm run demo:spinner:ci')."
+    required: false
+    default: "npm test"
+
+  setup-node:
+    description: "Whether to run actions/setup-node inside this action. Set to 'false' if the caller already configured Node."
+    required: false
+    default: "true"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Setup Node.js (npm cache)
+      if: ${{ inputs.setup-node == 'true' && inputs.cache == 'true' }}
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: npm
+        cache-dependency-path: ${{ inputs.working-directory }}/package-lock.json
+
+    - name: Setup Node.js (no cache)
+      if: ${{ inputs.setup-node == 'true' && inputs.cache != 'true' }}
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Install dependencies
+      if: ${{ inputs.install == 'true' }}
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: npm ci
+
+    - name: Run
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: ${{ inputs.run }}
