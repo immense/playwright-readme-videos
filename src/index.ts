@@ -182,3 +182,12 @@ export {
 // Re-export types and utilities
 export { ConversionResult, VideoFormat } from "./converter";
 export { ReadmeUpdaterOptions } from "./readme-updater";
+
+// Playwright pointer animation helper (used by ImmyBot POM tooling).
+export {
+  AfterPointerClick,
+  AfterPointerClickInfo,
+  PlaywrightAnimationOptions,
+  Pointer,
+  setPlaywrightAnimationOptions,
+} from "./pointer/Pointer";
