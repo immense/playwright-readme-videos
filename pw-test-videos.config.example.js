@@ -31,4 +31,15 @@ export default {
 
   // Overwrite existing converted videos
   overwrite: false,
+
+  // Optional: de-duplicate frames (shortens long waits)
+  // dedupe: true,
+
+  // Optional: remove waiting windows by time (seconds)
+  // removeRanges: [{ startSeconds: 3.1, endSeconds: 8.7, keepStartSeconds: 0.35, keepEndSeconds: 0.35 }],
+
+  // Optional: read per-video trimming ranges from adjacent sidecar JSON files
+  // sidecarMode: 'adjacent',
+  // sidecarSuffix: '.ranges.json',
+  // sidecarRequired: false,
 };

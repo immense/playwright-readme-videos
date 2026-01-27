@@ -1,0 +1,61 @@
+name: playwright-test-videos (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        description: "Node.js version to use"
+        required: false
+        type: string
+        default: "22.x"
+      cache:
+        description: "Enable npm cache via actions/setup-node"
+        required: false
+        type: string
+        default: "true"
+      install:
+        description: "Whether to run npm ci"
+        required: false
+        type: string
+        default: "true"
+      run:
+        description: "Command to run (e.g. npm run test:ci)"
+        required: false
+        type: string
+        default: "npm run test:ci"
+
+  workflow_dispatch:
+    inputs:
+      node-version:
+        description: "Node.js version to use"
+        required: false
+        default: "22.x"
+      cache:
+        description: "Enable npm cache via actions/setup-node"
+        required: false
+        default: "true"
+      install:
+        description: "Whether to run npm ci"
+        required: false
+        default: "true"
+      run:
+        description: "Command to run"
+        required: false
+        default: "npm run test:ci"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run playwright-test-videos action
+        uses: ./
+        with:
+          working-directory: .
+          node-version: ${{ inputs.node-version }}
+          cache: ${{ inputs.cache }}
+          install: ${{ inputs.install }}
+          run: ${{ inputs.run }}

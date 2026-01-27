@@ -109,6 +109,43 @@ Add to your `package.json`:
 }
 ```
 
+## GitHub Actions
+
+This repo exposes:
+
+- A **composite action** (for Marketplace later, and for local path usage today): `action.yml`
+- A **reusable workflow**: `.github/workflows/ci.yml` (triggerable via `workflow_call`)
+
+### Consume as a local action (e.g. via git submodule)
+
+In another repo (like `vscode-copilot-debugger`) with this repo checked out under
+`external/playwright-test-videos`, you can run the submodule tests like this:
+
+```yaml
+- name: Test playwright-test-videos
+  uses: ./external/playwright-test-videos
+  with:
+    working-directory: external/playwright-test-videos
+    # Note: set cache: 'false' under act / local runners if caching hangs.
+    cache: 'true'
+    run: npm test
+```
+
+### Consume the reusable workflow (future / published usage)
+
+Once this repo is referenced by a git ref (tag/sha), another repo can call the
+reusable workflow:
+
+```yaml
+jobs:
+  pw-test-videos:
+    uses: dkattan/playwright-test-videos/.github/workflows/ci.yml@v0
+    with:
+      run: npm run test:ci
+```
+
+For now (when vendored as a submodule), prefer the local composite action shown above.
+
 ## Configuration
 
 The package supports three configuration methods with the following priority:
@@ -183,6 +220,13 @@ npx pw-test-videos
 - `PW_TEST_VIDEOS_START_MARKER` - Start marker
 - `PW_TEST_VIDEOS_END_MARKER` - End marker
 - `PW_TEST_VIDEOS_OVERWRITE` - Overwrite (true/false)
+- `PW_TEST_VIDEOS_DEDUPE` - De-dupe frames (true/false)
+- `PW_TEST_VIDEOS_DEDUPE_START_AFTER_SECONDS` - Only start de-duping after N seconds (e.g. `0.5`)
+- `PW_TEST_VIDEOS_DEDUPE_END_PAD_SECONDS` - Ensure the final view is visible for at least N seconds (e.g. `0.5`)
+- `PW_TEST_VIDEOS_REMOVE_RANGES` - Remove ranges JSON array
+- `PW_TEST_VIDEOS_SIDECAR_MODE` - Sidecar mode (`none` or `adjacent`)
+- `PW_TEST_VIDEOS_SIDECAR_SUFFIX` - Sidecar suffix (e.g. `.ranges.json`)
+- `PW_TEST_VIDEOS_SIDECAR_REQUIRED` - Sidecar required (true/false)
 
 ### CLI Arguments
 
@@ -227,8 +271,110 @@ interface PlaywrightTestVideosConfig {
 
   /** Overwrite existing converted videos (default: false) */
   overwrite?: boolean;
+
+  /**
+   * Remove duplicate/near-duplicate frames to shorten long pauses.
+   *
+   * Uses ffmpeg's mpdecimate filter during conversion.
+   * Note: animated spinners prevent de-dupe because frames are no longer identical.
+   * In that case, prefer `removeRanges` (or sidecar ranges) to cut waiting windows by time.
+   */
+  dedupe?: boolean | {
+    /** Only start de-duping after this many seconds from the start of the (trimmed) video. Default: 0.5 */
+    startAfterSeconds?: number;
+    /** Ensure the final view is visible for at least this many seconds by padding the last frame. Default: 0.5 */
+    endPadSeconds?: number;
+  };
+
+  /**
+   * Optional time ranges to remove from the output video (seconds).
+   * Useful when you can emit timestamps from your tests (e.g. spinner visible/hidden)
+   * and want to cut waiting sections purely by time.
+   */
+  removeRanges?: Array<{ startSeconds: number; endSeconds: number; keepStartSeconds?: number; keepEndSeconds?: number }>;
+
+  /**
+   * Optional sidecar file mode for per-video ranges.
+   * - 'none' (default): do not read sidecars.
+   * - 'adjacent': look for '<videoPath><sidecarSuffix>' next to each input video.
+   */
+  sidecarMode?: 'none' | 'adjacent';
+
+  /** Suffix for adjacent sidecar files (default: '.ranges.json') */
+  sidecarSuffix?: string;
+
+  /** If true, fail if an expected adjacent sidecar is missing (default: false) */
+  sidecarRequired?: boolean;
 }
 ```
+
+## Shortening “waiting” videos
+
+Playwright videos often contain long waits (build/startup/network). Those waits usually produce many identical frames that can be safely removed.
+
+There are two complementary strategies:
+
+### 1) Trim by time ranges (recommended)
+
+If your tests (or a post-processor) can emit timestamps for “waiting windows” (e.g. spinner visible → spinner hidden), you can remove those windows using `removeRanges`.
+
+Programmatic example:
+
+```ts
+import { convertVideo } from 'playwright-test-videos';
+
+convertVideo('path/to/video.webm', {
+  format: 'mp4',
+  overwrite: true,
+  removeRanges: [
+    { startSeconds: 3.1, endSeconds: 8.7, keepStartSeconds: 0.35, keepEndSeconds: 0.35 },
+  ],
+});
+```
+
+### 2) Use adjacent sidecar JSON ranges (recommended for CI)
+
+When `sidecarMode: 'adjacent'`, the tool will look for a JSON file next to each input video (default suffix: `.ranges.json`).
+
+This lets your tests write per-video trimming metadata without having to plumb it through config globals.
+
+### Optional: frame de-duplication (`dedupe`)
+
+You can also enable `dedupe: true` to collapse long stretches of identical frames using ffmpeg’s `mpdecimate`.
+
+By default, de-dupe only starts after the first **0.5 seconds** so the initial UI state isn’t “collapsed away”.
+You can customize this with:
+
+- `dedupe: { startAfterSeconds: 0 }` (de-dupe from the beginning)
+- `dedupe: { startAfterSeconds: 0.5 }` (default)
+- `dedupe: { startAfterSeconds: 1.2 }` (leave more context)
+
+Also by default, the final UI state is padded (last frame cloned) to be visible for **0.5 seconds**:
+
+- `dedupe: { endPadSeconds: 0 }` (no padding; final state may display for only a single frame)
+- `dedupe: { endPadSeconds: 0.5 }` (default)
+
+If the UI contains an animated spinner, frames won’t be identical, so time-based trimming (above) is usually the better fit.
+
+## Demo (repo-local)
+
+In this repository, there’s a small end-to-end demo script that records a spinner page, then produces:
+
+- `unshortened.mp4` (baseline)
+- `shortened.mp4` (spinner window removed via adjacent sidecar ranges)
+- `shortened-dedupe.mp4` (optional “extra short”: trimming + `dedupe: true`)
+
+It writes artifacts under:
+
+- `external/playwright-test-videos/test-artifacts/spinner-demo/**`
+
+Run:
+
+- `npm --prefix external/playwright-test-videos run demo:spinner`
+
+If you need Playwright browsers installed:
+
+- `npm --prefix external/playwright-test-videos run demo:spinner:ci`
 
 ## CLI Options
 
@@ -243,6 +389,16 @@ interface PlaywrightTestVideosConfig {
 --start-marker <text>    Start marker in README
 --end-marker <text>      End marker in README
 --overwrite              Overwrite existing videos
+--dedupe                 Remove duplicate/near-duplicate frames to shorten pauses
+--dedupe-start-after <s> Only start de-duping after this many seconds (default: 0.5 when dedupe enabled)
+--dedupe-start-after-ms <ms> Same as --dedupe-start-after, but in milliseconds
+--dedupe-end-pad <s>     Ensure the final view is visible for at least this many seconds (default: 0.5 when dedupe enabled)
+--dedupe-end-pad-ms <ms> Same as --dedupe-end-pad, but in milliseconds
+--remove-range <s,e>     Remove a time range in seconds (can be specified multiple times)
+--remove-ranges <json>   Remove ranges as JSON array (e.g. '[{"startSeconds":1,"endSeconds":2}]')
+--sidecar-adjacent       Read per-video sidecar JSON ranges next to each input video
+--sidecar-suffix <text>  Sidecar suffix when using --sidecar-adjacent (default: .ranges.json)
+--sidecar-required       Fail if an expected sidecar file is missing
 -h, --help               Show help
 ```
 

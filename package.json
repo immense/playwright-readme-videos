@@ -21,6 +21,12 @@
   ],
   "scripts": {
     "build": "tsc",
+    "test": "npm run build && node --test --test-concurrency=1",
+    "test:ci": "npm run build && npx playwright install --with-deps chromium && node --test --test-concurrency=1",
+    "demo:spinner": "npm run build && node scripts/demo-spinner.mjs",
+    "demo:spinner:ci": "npm run build && npx playwright install --with-deps chromium && node scripts/demo-spinner.mjs",
+    "demo:multi-stage": "npm run build && node scripts/demo-multi-stage.mjs",
+    "demo:multi-stage:ci": "npm run build && npx playwright install --with-deps chromium && node scripts/demo-multi-stage.mjs",
     "prepublishOnly": "npm run build"
   },
   "keywords": [
@@ -40,10 +46,21 @@
     "url": "https://github.com/dkattan/playwright-test-videos.git"
   },
   "dependencies": {
+    "adm-zip": "^0.5.16",
     "glob": "^10.5.0"
+  },
+  "peerDependencies": {
+    "playwright": "^1.57.0"
+  },
+  "peerDependenciesMeta": {
+    "playwright": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
+    "@types/adm-zip": "^0.5.7",
+    "playwright": "^1.57.0",
     "typescript": "^5.0.0"
   }
 }

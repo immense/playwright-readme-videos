@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spinner Test Page</title>
+    <style>
+      :root {
+        color-scheme: light;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        background: #ffffff;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto,
+          Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      }
+
+      #stage {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+      }
+
+      #card {
+        position: absolute;
+        left: 64px;
+        top: 48px;
+        width: 560px;
+        padding: 18px 18px 16px;
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.92);
+        box-shadow:
+          0 1px 2px rgba(0, 0, 0, 0.05),
+          0 12px 40px rgba(0, 0, 0, 0.06);
+      }
+
+      #title {
+        margin: 0 0 10px;
+        font-size: 20px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+        color: #111;
+      }
+
+      #subtitle {
+        margin: 0 0 16px;
+        font-size: 14px;
+        line-height: 1.35;
+        color: rgba(17, 17, 17, 0.74);
+      }
+
+      #start {
+        appearance: none;
+        border: 0;
+        border-radius: 12px;
+        padding: 10px 14px;
+        font-size: 14px;
+        font-weight: 600;
+        background: #111;
+        color: #fff;
+        cursor: pointer;
+      }
+
+      #start:disabled {
+        cursor: default;
+        opacity: 0.65;
+      }
+
+      /* A deliberately animated spinner that prevents naive frame de-dupe. */
+      #spinner {
+        position: absolute;
+        left: 100px;
+        top: 80px;
+        width: 64px;
+        height: 64px;
+        border: 8px solid rgba(0, 0, 0, 0.12);
+        border-top-color: rgba(0, 0, 0, 0.72);
+        border-radius: 50%;
+        animation: spin 0.9s linear infinite;
+      }
+
+      #spinner[hidden] {
+        display: none;
+      }
+
+      #label {
+        position: absolute;
+        left: 100px;
+        top: 160px;
+        font-size: 16px;
+        color: #111;
+      }
+
+      #label[hidden] {
+        display: none;
+      }
+
+      /* "Radically new content" state */
+      #stage.loaded {
+        background:
+          radial-gradient(800px 500px at 25% 20%, rgba(255, 118, 117, 0.35), transparent 60%),
+          radial-gradient(700px 520px at 78% 30%, rgba(116, 185, 255, 0.35), transparent 62%),
+          radial-gradient(900px 700px at 50% 90%, rgba(162, 155, 254, 0.35), transparent 60%),
+          #0b1020;
+      }
+
+      #result {
+        display: none;
+        position: absolute;
+        left: 64px;
+        top: 48px;
+        right: 64px;
+        bottom: 48px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+        padding: 22px;
+        color: rgba(255, 255, 255, 0.92);
+      }
+
+      #stage.loaded #result {
+        display: block;
+      }
+
+      #hero {
+        margin: 0 0 14px;
+        font-size: 28px;
+        font-weight: 750;
+        letter-spacing: -0.02em;
+      }
+
+      #grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+
+      .tile {
+        height: 92px;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      @keyframes spin {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <div id="card" aria-label="start-card">
+        <h1 id="title">Spinner De-dupe Demo</h1>
+        <p id="subtitle">
+          Click the button to simulate a 5-second load. During the wait, only the spinner animates.
+          Afterward, the page swaps to radically different content.
+        </p>
+        <button id="start" type="button">Load radically new content</button>
+      </div>
+
+      <div id="spinner" aria-label="loading" hidden></div>
+      <div id="label" hidden>Waiting…</div>
+
+      <div id="result" aria-label="loaded-content">
+        <h2 id="hero">Loaded: wildly different UI</h2>
+        <div id="grid" aria-label="tiles">
+          <div class="tile"></div>
+          <div class="tile"></div>
+          <div class="tile"></div>
+          <div class="tile"></div>
+          <div class="tile"></div>
+          <div class="tile"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const stage = document.getElementById('stage');
+      const start = document.getElementById('start');
+      const spinner = document.getElementById('spinner');
+      const label = document.getElementById('label');
+      const card = document.getElementById('card');
+
+      start.addEventListener('click', () => {
+        start.disabled = true;
+
+        // Stable loading UI: keep everything fixed except the spinner animation.
+        card.style.display = 'none';
+        spinner.hidden = false;
+        label.hidden = false;
+
+        // Simulate a 5-second load.
+        setTimeout(() => {
+          spinner.hidden = true;
+          label.hidden = true;
+          stage.classList.add('loaded');
+        }, 5000);
+      });
+    </script>
+  </body>
+</html>

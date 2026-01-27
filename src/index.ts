@@ -5,7 +5,11 @@ import {
   convertVideo,
   type VideoFormat,
   type ConversionResult,
+  type DedupeOptions,
+  type RemoveTimeRange,
 } from "./converter";
+import fs from "node:fs";
+import { loadSidecarRemoveRanges, resolveAdjacentSidecarPath } from "./sidecar";
 import {
   updateReadme,
   copyFile,
@@ -73,6 +77,46 @@ export interface PlaywrightTestVideosConfig {
    * @default false
    */
   overwrite?: boolean;
+
+  /**
+   * Remove duplicate/near-duplicate frames to shorten pauses.
+   *
+   * Uses ffmpeg's mpdecimate filter (during conversion).
+   *
+   * @default false
+   */
+  dedupe?: boolean | DedupeOptions;
+
+  /**
+   * Optional time ranges to remove from the output video.
+   *
+   * This is useful when you can emit timestamps from your test (e.g. spinner visible/hidden)
+   * and want to cut waiting sections purely by time.
+   */
+  removeRanges?: RemoveTimeRange[];
+
+  /**
+   * Optional sidecar file mode.
+   *
+   * - 'none' (default): do not read sidecars.
+   * - 'adjacent': look for a sidecar file next to each input video.
+   */
+  sidecarMode?: "none" | "adjacent";
+
+  /**
+   * Suffix for adjacent sidecar files when sidecarMode='adjacent'.
+   *
+   * Example: input '/path/test.webm' + suffix '.ranges.json' => '/path/test.webm.ranges.json'
+   *
+   * @default '.ranges.json'
+   */
+  sidecarSuffix?: string;
+
+  /**
+   * If true, fail if an expected adjacent sidecar is missing.
+   * @default false
+   */
+  sidecarRequired?: boolean;
 }
 
 export interface ProcessResult {
@@ -97,6 +141,11 @@ export async function processTestVideos(
     startMarker,
     endMarker,
     overwrite = false,
+    dedupe = false,
+    removeRanges,
+    sidecarMode = "none",
+    sidecarSuffix = ".ranges.json",
+    sidecarRequired = false,
   } = config;
 
   const repoRoot = process.cwd();
@@ -136,7 +185,28 @@ export async function processTestVideos(
   // Convert videos
   const converted: ConversionResult[] = [];
   for (const video of selectedVideos) {
-    const result = convertVideo(video, { format, overwrite });
+    let removeRangesForVideo = removeRanges;
+    if (sidecarMode === "adjacent") {
+      const sidecarPath = resolveAdjacentSidecarPath(video, sidecarSuffix);
+      if (fs.existsSync(sidecarPath)) {
+        removeRangesForVideo = loadSidecarRemoveRanges(sidecarPath);
+      } else if (sidecarRequired) {
+        throw new Error(
+          `Expected sidecar file not found for video '${video}'. Looked for: ${sidecarPath}`
+        );
+      }
+    } else if (sidecarMode !== "none") {
+      throw new Error(
+        `Invalid sidecarMode: ${String(sidecarMode)}. Expected 'none' or 'adjacent'.`
+      );
+    }
+
+    const result = convertVideo(video, {
+      format,
+      overwrite,
+      dedupe,
+      removeRanges: removeRangesForVideo,
+    });
     converted.push(result);
   }
 
@@ -173,7 +243,13 @@ export async function processTestVideos(
 }
 
 // Re-export types and utilities
-export { VideoFormat, ConversionResult } from "./converter";
+export {
+  VideoFormat,
+  ConversionResult,
+  DedupeOptions,
+  RemoveTimeRange,
+  tallyPlannedTrimSeconds,
+} from "./converter";
 export { ReadmeUpdaterOptions } from "./readme-updater";
 export {
   loadConfig,
@@ -181,4 +257,12 @@ export {
   loadConfigFromEnv,
   mergeConfigs,
 } from "./config";
+
+export {
+  generateSidecarFromTraceZip,
+  writeAdjacentSidecarFromTraceZip,
+  resolveDefaultTraceZipPath,
+  type TraceToSidecarOptions,
+  type VideoTimeRangesSidecarV1,
+} from "./traceSidecar";
 

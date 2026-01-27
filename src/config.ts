@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { PlaywrightTestVideosConfig } from "./index";
+import type { DedupeOptions } from "./converter";
 
 /**
  * Environment variable prefix
@@ -78,6 +79,95 @@ export function loadConfigFromEnv(): Partial<PlaywrightTestVideosConfig> {
   // Overwrite
   if (process.env[`${ENV_PREFIX}OVERWRITE`]) {
     config.overwrite = process.env[`${ENV_PREFIX}OVERWRITE`] === "true";
+  }
+
+  // Dedupe
+  if (process.env[`${ENV_PREFIX}DEDUPE`]) {
+    const v = process.env[`${ENV_PREFIX}DEDUPE`];
+    if (v === "true") config.dedupe = true;
+    if (v === "false") config.dedupe = false;
+  }
+
+  // Dedupe start-after (seconds)
+  if (process.env[`${ENV_PREFIX}DEDUPE_START_AFTER_SECONDS`]) {
+    const raw = process.env[`${ENV_PREFIX}DEDUPE_START_AFTER_SECONDS`];
+    const seconds = Number(raw);
+    if (!Number.isFinite(seconds) || seconds < 0) {
+      throw new Error(
+        `Invalid ${ENV_PREFIX}DEDUPE_START_AFTER_SECONDS: ${String(raw)}. Expected a finite number >= 0.`
+      );
+    }
+
+    if (config.dedupe === false) {
+      throw new Error(
+        `Invalid environment configuration: ${ENV_PREFIX}DEDUPE=false conflicts with ${ENV_PREFIX}DEDUPE_START_AFTER_SECONDS.`
+      );
+    }
+
+    if (config.dedupe === true || config.dedupe === undefined) {
+      config.dedupe = { startAfterSeconds: seconds };
+    } else {
+      config.dedupe = {
+        ...(config.dedupe as DedupeOptions),
+        startAfterSeconds: seconds,
+      };
+    }
+  }
+
+  // Dedupe end pad (seconds)
+  if (process.env[`${ENV_PREFIX}DEDUPE_END_PAD_SECONDS`]) {
+    const raw = process.env[`${ENV_PREFIX}DEDUPE_END_PAD_SECONDS`];
+    const seconds = Number(raw);
+    if (!Number.isFinite(seconds) || seconds < 0) {
+      throw new Error(
+        `Invalid ${ENV_PREFIX}DEDUPE_END_PAD_SECONDS: ${String(raw)}. Expected a finite number >= 0.`
+      );
+    }
+
+    if (config.dedupe === false) {
+      throw new Error(
+        `Invalid environment configuration: ${ENV_PREFIX}DEDUPE=false conflicts with ${ENV_PREFIX}DEDUPE_END_PAD_SECONDS.`
+      );
+    }
+
+    if (config.dedupe === true || config.dedupe === undefined) {
+      config.dedupe = { endPadSeconds: seconds };
+    } else {
+      config.dedupe = {
+        ...(config.dedupe as DedupeOptions),
+        endPadSeconds: seconds,
+      };
+    }
+  }
+
+  // Remove ranges (JSON)
+  if (process.env[`${ENV_PREFIX}REMOVE_RANGES`]) {
+    const raw = process.env[`${ENV_PREFIX}REMOVE_RANGES`];
+    try {
+      config.removeRanges = JSON.parse(raw ?? "");
+    } catch (e) {
+      throw new Error(
+        `Invalid ${ENV_PREFIX}REMOVE_RANGES JSON: ${e instanceof Error ? e.message : String(e)}`
+      );
+    }
+  }
+
+  // Sidecar mode
+  if (process.env[`${ENV_PREFIX}SIDECAR_MODE`]) {
+    const mode = process.env[`${ENV_PREFIX}SIDECAR_MODE`];
+    if (mode === "none" || mode === "adjacent") {
+      config.sidecarMode = mode;
+    }
+  }
+
+  // Sidecar suffix
+  if (process.env[`${ENV_PREFIX}SIDECAR_SUFFIX`]) {
+    config.sidecarSuffix = process.env[`${ENV_PREFIX}SIDECAR_SUFFIX`];
+  }
+
+  // Sidecar required
+  if (process.env[`${ENV_PREFIX}SIDECAR_REQUIRED`]) {
+    config.sidecarRequired = process.env[`${ENV_PREFIX}SIDECAR_REQUIRED`] === "true";
   }
 
   return config;
@@ -165,7 +255,43 @@ export function mergeConfigs(
     testPattern: "**/*.webm",
     maxVideos: 1,
     overwrite: false,
+    dedupe: false,
+    sidecarMode: "none",
+    sidecarSuffix: ".ranges.json",
+    sidecarRequired: false,
   };
+
+  function mergeDedupeSetting(
+    base: PlaywrightTestVideosConfig["dedupe"],
+    incoming: PlaywrightTestVideosConfig["dedupe"]
+  ): PlaywrightTestVideosConfig["dedupe"] {
+    // Disable always wins.
+    if (incoming === false) return false;
+
+    // If incoming is boolean true, enable without clobbering any existing object options.
+    if (incoming === true) {
+      if (typeof base === "object" && base !== null) {
+        return { ...(base as DedupeOptions), enabled: true };
+      }
+      return true;
+    }
+
+    // incoming is an options object.
+    if (typeof base === "object" && base !== null) {
+      const a = base as DedupeOptions;
+      const b = incoming as DedupeOptions;
+      return {
+        ...a,
+        ...b,
+        mpdecimate: {
+          ...(a.mpdecimate ?? {}),
+          ...(b.mpdecimate ?? {}),
+        },
+      };
+    }
+
+    return incoming;
+  }
 
   for (const config of configs) {
     if (!config) continue;
@@ -183,6 +309,15 @@ export function mergeConfigs(
       merged.startMarker = config.startMarker;
     if (config.endMarker !== undefined) merged.endMarker = config.endMarker;
     if (config.overwrite !== undefined) merged.overwrite = config.overwrite;
+    if (config.dedupe !== undefined) {
+      merged.dedupe = mergeDedupeSetting(merged.dedupe, config.dedupe);
+    }
+    if (config.removeRanges !== undefined) merged.removeRanges = config.removeRanges;
+    if (config.sidecarMode !== undefined) merged.sidecarMode = config.sidecarMode;
+    if (config.sidecarSuffix !== undefined)
+      merged.sidecarSuffix = config.sidecarSuffix;
+    if (config.sidecarRequired !== undefined)
+      merged.sidecarRequired = config.sidecarRequired;
   }
 
   return merged;

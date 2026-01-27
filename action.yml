@@ -165,3 +165,4 @@ runs:
         fi
 
         node "${{ github.action_path }}/dist/cli.js" "${args[@]}"
+
