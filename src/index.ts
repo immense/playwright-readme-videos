@@ -12,6 +12,7 @@ import {
   statMtimeMsSafe,
   updateReadme,
 } from "./readme-updater";
+import { Pointer, setPlaywrightAnimationOptions } from "./pointer/Pointer";
 
 export interface PlaywrightTestVideosConfig {
   /**
@@ -191,3 +192,10 @@ export {
   Pointer,
   setPlaywrightAnimationOptions,
 } from "./pointer/Pointer";
+
+// Default export (helps ESM toolchains interop with the CJS build).
+export default {
+  processTestVideos,
+  Pointer,
+  setPlaywrightAnimationOptions,
+};
