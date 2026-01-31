@@ -188,6 +188,9 @@ runs:
 
     - name: Commit and push changes
       if: ${{ inputs.push-to-branch == 'true' }}
+      # Using stefanzweifel/git-auto-commit-action v5 for automatic git commits
+      # v5 is the major version tag which will receive patch/minor updates
+      # For stricter version control, pin to a specific release tag or commit SHA
       uses: stefanzweifel/git-auto-commit-action@v5
       with:
         commit_message: ${{ inputs.commit-message }}

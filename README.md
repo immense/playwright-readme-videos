@@ -518,6 +518,9 @@ Because this action lives in a subdirectory, reference it with the full path:
 jobs:
   videos:
     runs-on: ubuntu-latest
+    # Required for automatic commits when using push-to-branch
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -591,6 +594,12 @@ Additional action-specific inputs:
 - `commit-branch` - Branch name to push changes to. If not specified, commits to the current branch. Use this to push to a dedicated branch like `playwright-videos`. The branch will be created automatically if it doesn't exist.
 - `commit-message` - Commit message for auto-commit (default: `"Update Playwright test videos"`)
 - `commit-file-pattern` - File pattern for git add (default: `"."` for all changes). Can be customized to specific paths like `"README.md docs/"` for more control.
+
+**Note:** When using `push-to-branch: "true"`, your workflow needs write permissions. Add this to your job:
+```yaml
+permissions:
+  contents: write
+```
 
 **Example with automatic commits to a dedicated branch:**
 
