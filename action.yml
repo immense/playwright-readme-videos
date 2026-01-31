@@ -76,6 +76,21 @@ inputs:
     required: false
     default: "22"
 
+  push-to-branch:
+    description: Enable automatic commit and push of generated videos and README changes.
+    required: false
+    default: "false"
+
+  commit-branch:
+    description: Branch name to commit and push changes to (only used if push-to-branch is true).
+    required: false
+    default: ""
+
+  commit-message:
+    description: Commit message for the auto-commit (only used if push-to-branch is true).
+    required: false
+    default: "Update Playwright test videos"
+
 runs:
   using: composite
   steps:
@@ -165,4 +180,12 @@ runs:
         fi
 
         node "${{ github.action_path }}/dist/cli.js" "${args[@]}"
+
+    - name: Commit and push changes
+      if: ${{ inputs.push-to-branch == 'true' }}
+      uses: stefanzweifel/git-auto-commit-action@v5
+      with:
+        commit_message: ${{ inputs.commit-message }}
+        branch: ${{ inputs.commit-branch }}
+        file_pattern: '.'
 
