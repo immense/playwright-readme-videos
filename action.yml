@@ -82,7 +82,7 @@ inputs:
     default: "false"
 
   commit-branch:
-    description: Branch name to commit and push changes to (only used if push-to-branch is true).
+    description: Branch name to commit and push changes to. Required when push-to-branch is true. If empty when push-to-branch is true, commits will be pushed to the current branch.
     required: false
     default: ""
 

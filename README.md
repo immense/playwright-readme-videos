@@ -588,7 +588,7 @@ Additional action-specific inputs:
 - `install-ffmpeg` - Install ffmpeg on the runner (default: `"true"`)
 - `node-version` - Node.js version to use (default: `"22"`)
 - `push-to-branch` - Enable automatic commit and push (default: `"false"`)
-- `commit-branch` - Branch name to push changes to (required if `push-to-branch` is `"true"`)
+- `commit-branch` - Branch name to push changes to. If not specified, commits to the current branch. Use this to push to a dedicated branch like `playwright-videos`.
 - `commit-message` - Commit message for auto-commit (default: `"Update Playwright test videos"`)
 
 **Example with automatic commits to a dedicated branch:**
