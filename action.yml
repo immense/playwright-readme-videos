@@ -82,7 +82,7 @@ inputs:
     default: "false"
 
   commit-branch:
-    description: Branch name to commit and push changes to. Required when push-to-branch is true. If empty when push-to-branch is true, commits will be pushed to the current branch.
+    description: Branch name to commit and push changes to. If empty, commits to the current branch. Specify a branch name like 'playwright-videos' to push to a dedicated branch (will be created if it doesn't exist).
     required: false
     default: ""
 
@@ -90,6 +90,11 @@ inputs:
     description: Commit message for the auto-commit (only used if push-to-branch is true).
     required: false
     default: "Update Playwright test videos"
+
+  commit-file-pattern:
+    description: File pattern for git add when auto-committing. Defaults to '.' (all changes). Can be customized to specific paths like 'README.md docs/'.
+    required: false
+    default: "."
 
 runs:
   using: composite
@@ -187,5 +192,5 @@ runs:
       with:
         commit_message: ${{ inputs.commit-message }}
         branch: ${{ inputs.commit-branch }}
-        file_pattern: '.'
+        file_pattern: ${{ inputs.commit-file-pattern }}
 
