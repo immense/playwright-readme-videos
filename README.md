@@ -518,6 +518,9 @@ Because this action lives in a subdirectory, reference it with the full path:
 jobs:
   videos:
     runs-on: ubuntu-latest
+    # Required for automatic commits when using push-to-branch
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -537,8 +540,29 @@ jobs:
           readme: README.md
           max: "1"
           name: demo.mp4
+          # Enable automatic commit and push
+          push-to-branch: "true"
+          commit-branch: "main"
+          commit-message: "Update Playwright demo videos"
+```
 
-      # Optional: commit/push the updated README + assets
+**Alternative: Manual git commit**
+
+If you prefer more control over the commit process, you can disable automatic commits and handle it manually:
+
+```yaml
+      - name: Convert videos + update README
+        uses: immense/playwright-readme-videos@<ref>
+        with:
+          working-directory: .
+          format: mp4
+          from: test-results
+          to: docs/pw-videos
+          readme: README.md
+          max: "1"
+          name: demo.mp4
+
+      # Manual commit/push (when push-to-branch is not enabled)
       - name: Commit updated README/videos
         run: |
           git config user.name github-actions
@@ -563,22 +587,32 @@ The action inputs map to the CLI flags (when provided):
 - `end-marker` → `--end-marker`
 - `overwrite` → `--overwrite` (set to `true`)
 
-The action will install `ffmpeg` on the runner by default (set `install-ffmpeg: "false"` to skip).
+Additional action-specific inputs:
+- `install-ffmpeg` - Install ffmpeg on the runner (default: `"true"`)
+- `node-version` - Node.js version to use (default: `"22"`)
+- `push-to-branch` - Enable automatic commit and push (default: `"false"`)
+- `commit-branch` - Branch name to push changes to. If not specified, commits to the current branch. Use this to push to a dedicated branch like `playwright-videos`. The branch will be created automatically if it doesn't exist.
+- `commit-message` - Commit message for auto-commit (default: `"Update Playwright test videos"`)
+- `commit-file-pattern` - File pattern for git add (default: `"."` for all changes). Can be customized to specific paths like `"README.md docs/"` for more control.
+
+**Note:** When using `push-to-branch: "true"`, your workflow needs write permissions. Add this to your job:
+```yaml
+permissions:
+  contents: write
+```
+
+**Example with automatic commits to a dedicated branch:**
 
 ```yaml
-- name: Run Playwright tests
-  run: npm run test:e2e
-
-- name: Process test videos
-  run: npx pw-test-videos
-
-- name: Commit updated README
-  run: |
-    git config user.name github-actions
-    git config user.email github-actions@github.com
-    git add README.md docs/
-    git commit -m "Update test videos" || echo "No changes"
-    git push
+- name: Convert videos + update README
+  uses: immense/playwright-readme-videos@<ref>
+  with:
+    format: mp4
+    max: "1"
+    name: demo.mp4
+    push-to-branch: "true"
+    commit-branch: "playwright-videos"
+    commit-message: "chore: update test demo videos"
 ```
 
 ### With npm-run-all

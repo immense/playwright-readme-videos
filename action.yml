@@ -76,6 +76,26 @@ inputs:
     required: false
     default: "22"
 
+  push-to-branch:
+    description: Enable automatic commit and push of generated videos and README changes.
+    required: false
+    default: "false"
+
+  commit-branch:
+    description: Branch name to commit and push changes to. If empty, commits to the current branch. Specify a branch name like 'playwright-videos' to push to a dedicated branch (will be created if it doesn't exist).
+    required: false
+    default: ""
+
+  commit-message:
+    description: Commit message for the auto-commit (only used if push-to-branch is true).
+    required: false
+    default: "Update Playwright test videos"
+
+  commit-file-pattern:
+    description: File pattern for git add when auto-committing. Defaults to '.' (all changes). Can be customized to specific paths like 'README.md docs/'.
+    required: false
+    default: "."
+
 runs:
   using: composite
   steps:
@@ -165,4 +185,15 @@ runs:
         fi
 
         node "${{ github.action_path }}/dist/cli.js" "${args[@]}"
+
+    - name: Commit and push changes
+      if: ${{ inputs.push-to-branch == 'true' }}
+      # Using stefanzweifel/git-auto-commit-action v5 for automatic git commits
+      # v5 is the major version tag which will receive patch/minor updates
+      # For stricter version control, pin to a specific release tag or commit SHA
+      uses: stefanzweifel/git-auto-commit-action@v5
+      with:
+        commit_message: ${{ inputs.commit-message }}
+        branch: ${{ inputs.commit-branch }}
+        file_pattern: ${{ inputs.commit-file-pattern }}
 
